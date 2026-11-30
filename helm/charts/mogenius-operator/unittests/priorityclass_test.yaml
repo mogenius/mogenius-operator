@@ -1,0 +1,194 @@
+suite: priorityclass
+templates:
+  - priorityclass.yaml
+  - deployment.yaml
+  - valkey/deployment.yaml
+  - node-metrics/daemonset.yaml
+tests:
+  # --- defaults: no priority at all ---
+
+  - it: does not create the PriorityClass by default
+    template: priorityclass.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: sets no priorityClassName on any workload by default
+    asserts:
+      - notExists:
+          path: spec.template.spec.priorityClassName
+        template: deployment.yaml
+      - notExists:
+          path: spec.template.spec.priorityClassName
+        template: valkey/deployment.yaml
+        documentSelector:
+          path: kind
+          value: Deployment
+      - notExists:
+          path: spec.template.spec.priorityClassName
+        template: node-metrics/daemonset.yaml
+
+  # --- overrides without create ---
+
+  - it: applies per-component overrides without creating a class
+    set:
+      priorityClassName: system-cluster-critical
+      valkey.priorityClassName: valkey-prio
+      nodeMetrics.priorityClassName: system-node-critical
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: priorityclass.yaml
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: system-cluster-critical
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: valkey-prio
+        template: valkey/deployment.yaml
+        documentSelector:
+          path: kind
+          value: Deployment
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: system-node-critical
+        template: node-metrics/daemonset.yaml
+
+  - it: leaves components without an override unset when create is false
+    set:
+      priorityClassName: existing-class
+    asserts:
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: existing-class
+        template: deployment.yaml
+      - notExists:
+          path: spec.template.spec.priorityClassName
+        template: node-metrics/daemonset.yaml
+
+  # --- create: true ---
+
+  - it: creates the PriorityClass when enabled
+    template: priorityclass.yaml
+    set:
+      priorityClass.create: true
+    asserts:
+      - isKind:
+          of: PriorityClass
+      - equal:
+          path: metadata.name
+          value: mogenius-operator-critical
+      - equal:
+          path: value
+          value: 1000000
+      - equal:
+          path: globalDefault
+          value: false
+      - equal:
+          path: preemptionPolicy
+          value: PreemptLowerPriority
+
+  - it: honours a custom name, value and preemption policy
+    template: priorityclass.yaml
+    set:
+      priorityClass.create: true
+      priorityClass.name: my-class
+      priorityClass.value: 5000
+      priorityClass.preemptionPolicy: Never
+    asserts:
+      - equal:
+          path: metadata.name
+          value: my-class
+      - equal:
+          path: value
+          value: 5000
+      - equal:
+          path: preemptionPolicy
+          value: Never
+
+  - it: assigns the chart class to all workloads when enabled
+    set:
+      priorityClass.create: true
+    asserts:
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: mogenius-operator-critical
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: mogenius-operator-critical
+        template: valkey/deployment.yaml
+        documentSelector:
+          path: kind
+          value: Deployment
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: mogenius-operator-critical
+        template: node-metrics/daemonset.yaml
+
+  - it: follows a custom chart class name
+    template: deployment.yaml
+    set:
+      priorityClass.create: true
+      priorityClass.name: my-class
+    asserts:
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: my-class
+
+  - it: per-component overrides win over the chart class
+    set:
+      priorityClass.create: true
+      priorityClassName: system-cluster-critical
+    asserts:
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: system-cluster-critical
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: mogenius-operator-critical
+        template: node-metrics/daemonset.yaml
+
+  - it: skips the PriorityClass when every workload sets an override
+    template: priorityclass.yaml
+    set:
+      priorityClass.create: true
+      priorityClassName: a
+      valkey.priorityClassName: b
+      nodeMetrics.priorityClassName: c
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: keeps the PriorityClass when only some workloads override
+    template: priorityclass.yaml
+    set:
+      priorityClass.create: true
+      priorityClassName: a
+      valkey.priorityClassName: b
+    asserts:
+      - isKind:
+          of: PriorityClass
+
+  - it: ignores disabled workloads when deciding whether the class is needed
+    template: priorityclass.yaml
+    set:
+      priorityClass.create: true
+      priorityClassName: a
+      valkey.enabled: false
+      externalKeyValueStore.enabled: true
+      externalKeyValueStore.host: redis.example.com
+      nodeMetrics.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: rejects a value in the reserved system range
+    template: priorityclass.yaml
+    set:
+      priorityClass.create: true
+      priorityClass.value: 2000000000
+    asserts:
+      - failedTemplate: {}

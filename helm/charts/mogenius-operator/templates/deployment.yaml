@@ -27,6 +27,9 @@ spec:
         valkey-password-checksum: {{ include "getPasswordHash" (include "lookupSecret" .) | quote }}
       {{- end }}
     spec:
+      {{- with include "chart.priorityClassName" (dict "root" $ "override" .Values.priorityClassName) }}
+      priorityClassName: {{ . }}
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

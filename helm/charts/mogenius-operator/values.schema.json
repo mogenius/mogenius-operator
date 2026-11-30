@@ -205,6 +205,9 @@
         "nodeMetrics": {
             "type": "object",
             "properties": {
+                "priorityClassName": {
+                    "type": "string"
+                },
                 "affinity": {
                     "type": "object"
                 },
@@ -273,6 +276,32 @@
         "podSecurityContext": {
             "type": "object"
         },
+        "priorityClass": {
+            "type": "object",
+            "properties": {
+                "create": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "integer",
+                    "minimum": -2147483648,
+                    "maximum": 1000000000
+                },
+                "preemptionPolicy": {
+                    "type": "string",
+                    "enum": ["PreemptLowerPriority", "Never"]
+                },
+                "description": {
+                    "type": "string"
+                }
+            }
+        },
+        "priorityClassName": {
+            "type": "string"
+        },
         "probes": {
             "type": "object",
             "properties": {
@@ -334,6 +363,9 @@
         "valkey": {
             "type": "object",
             "properties": {
+                "priorityClassName": {
+                    "type": "string"
+                },
                 "affinity": {
                     "type": "object"
                 },

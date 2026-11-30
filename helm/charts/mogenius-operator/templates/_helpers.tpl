@@ -6,6 +6,40 @@ Name of the ServiceAccount used by the operator. Overridable via serviceAccount.
 {{- end }}
 
 {{/*
+Name of the PriorityClass the chart creates (priorityClass.name, or
+"<fullnameOverride>-critical").
+*/}}
+{{- define "chart.priorityClass.name" -}}
+{{- .Values.priorityClass.name | default (printf "%s-critical" .Values.fullnameOverride) -}}
+{{- end }}
+
+{{/*
+Whether the chart-managed PriorityClass should be rendered: priorityClass.create
+is true and at least one enabled workload has no priorityClassName override of
+its own (otherwise nothing would reference the class).
+*/}}
+{{- define "chart.priorityClass.needed" -}}
+{{- $v := .Values -}}
+{{- if and $v.priorityClass.create (or (not $v.priorityClassName) (and $v.valkey.enabled (not $v.valkey.priorityClassName)) (and $v.nodeMetrics.enabled (not $v.nodeMetrics.priorityClassName))) -}}
+true
+{{- end -}}
+{{- end }}
+
+{{/*
+priorityClassName for a pod spec. A per-workload override wins; otherwise the
+chart-managed class is used when priorityClass.create is true; otherwise
+nothing is rendered and the cluster default applies.
+Usage: include "chart.priorityClassName" (dict "root" $ "override" .Values.valkey.priorityClassName)
+*/}}
+{{- define "chart.priorityClassName" -}}
+{{- if .override -}}
+{{- .override -}}
+{{- else if .root.Values.priorityClass.create -}}
+{{- include "chart.priorityClass.name" .root -}}
+{{- end -}}
+{{- end }}
+
+{{/*
 This function checks if a Kubernetes Secret exists for the given name.
 If the Secret does not exist, it generates a new password and stores it in a global variable.
 If the Secret exists, it retrieves the existing password from the Secret.
