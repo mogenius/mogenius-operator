@@ -42,6 +42,9 @@ spec:
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- with include "chart.priorityClassName" (dict "root" $ "override" .Values.valkey.priorityClassName) }}
+      priorityClassName: {{ . }}
+      {{- end }}
       {{- with .Values.valkey.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

@@ -188,6 +188,48 @@ helm template mogenius-operator mogenius/mogenius-operator \
   -f values.yaml -s templates/rbac.yaml
 ```
 
+### Pod Priority
+
+By default the chart sets no priority, so its pods get the cluster default.
+
+With `priorityClass.create: true` the chart creates a PriorityClass
+(`mogenius-operator-critical`, value `1000000`) and assigns it to the operator, Valkey and
+node-metrics pods. On a full cluster they are then scheduled ahead of ordinary workloads
+(priority `0`), and the node-metrics DaemonSet can preempt lower-priority pods to land on
+every node.
+
+```yaml
+priorityClass:
+  create: true
+```
+
+The class is intentionally far below the built-in `system-cluster-critical` and
+`system-node-critical` classes. Many clusters (GKE among them) only admit those in
+`kube-system`, so using them by default would break installs.
+
+To only queue ahead of other pods without ever evicting them:
+
+```yaml
+priorityClass:
+  create: true
+  preemptionPolicy: Never
+```
+
+To use an existing class instead, set it per component. Once every enabled
+component has an override, the chart no longer creates its own class:
+
+```yaml
+priorityClassName: my-existing-class
+valkey:
+  priorityClassName: my-existing-class
+nodeMetrics:
+  priorityClassName: my-existing-class
+```
+
+Kubernetes does not allow changing a PriorityClass's `value`. To change
+`priorityClass.value` on an existing install, delete the PriorityClass first
+(running pods keep their priority), then upgrade.
+
 ### Upgrade the Helm Chart
 
 To upgrade the `{{ .Name }}` Helm chart from the repository, run:

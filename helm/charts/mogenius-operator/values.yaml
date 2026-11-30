@@ -99,6 +99,10 @@ probes:
 nodeSelector: {}
 tolerations: []
 affinity: {}
+# -- priorityClassName for the operator pod. Overrides the chart-managed class
+# (see priorityClass). Empty uses that class if priorityClass.create is true,
+# otherwise sets none.
+priorityClassName: ""
 
 resources: {}
 #   limits:
@@ -109,6 +113,29 @@ resources: {}
 #     cpu: 250m
 #     ephemeral-storage: 500Mi
 #     memory: 128Mi
+
+# -- PriorityClass shared by the operator, Valkey and node-metrics pods, so
+# they are scheduled ahead of (and, by default, may preempt) ordinary workloads
+# on a full cluster. Deliberately far below the built-in system-cluster-critical
+# / system-node-critical classes (2e9), which many clusters (e.g. GKE) only allow
+# in kube-system. To use one of those anyway, set priorityClassName (and the
+# per-component equivalents) explicitly.
+priorityClass:
+  # -- create the PriorityClass and assign it to all chart workloads that do not
+  # set their own priorityClassName. It is skipped automatically when every
+  # enabled workload sets an override. With create false and no override, no
+  # priorityClassName is set and the cluster default applies.
+  create: false
+  # -- name of the PriorityClass (default: "<fullnameOverride>-critical")
+  name: ""
+  # -- priority value. Immutable in Kubernetes: changing it on an existing
+  # install fails the upgrade unless the PriorityClass is deleted first.
+  value: 1000000
+  # -- PreemptLowerPriority lets pending chart pods evict lower-priority pods
+  # (needed for the node-metrics DaemonSet to land on full nodes). Never only
+  # moves them ahead in the scheduling queue without evicting anything.
+  preemptionPolicy: PreemptLowerPriority
+  description: "mogenius operator components (operator, valkey, node-metrics)"
 
 global:
   # -- the name you gave your cluster on the mogenius platform
@@ -232,6 +259,9 @@ valkey:
     runAsUser: 999
     seccompProfile:
       type: RuntimeDefault
+  # -- priorityClassName for the valkey pod(s); empty falls back to the
+  # chart-managed class if priorityClass.create is true, otherwise sets none
+  priorityClassName: ""
   resources: {}
   nodeSelector: {}
   tolerations: []
@@ -278,6 +308,9 @@ valkey:
 nodeMetrics:
   # -- enable the node metrics daemonset
   enabled: true
+  # -- priorityClassName for the nodeMetrics pod(s); empty falls back to the
+  # chart-managed class if priorityClass.create is true, otherwise sets none
+  priorityClassName: ""
   podLabels: {}
   resources: {}
   nodeSelector: {}
