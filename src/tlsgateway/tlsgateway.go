@@ -43,6 +43,32 @@ const readHeaderTimeout = 30 * time.Second
 // streams.
 const idleTimeout = 2 * time.Minute
 
+// visitorAddressHeaders never go from the browser to the app: apps read the visitor's address, country or
+// forwarded port from them (request-ip, django-ipware), and here only the browser could have set them.
+// X-Forwarded-For and X-Real-IP are not in the list, the proxy replaces them with the address it knows.
+// Shared with the platform: mo-platform-api-service MO_K8S_MANAGER_NEST__PORT_FORWARD_VISITOR_ADDRESS_HEADERS
+// carries the same list, both proxy paths drop the same headers.
+var visitorAddressHeaders = []string{
+	"Forwarded",
+	"X-Forwarded",
+	"Forwarded-For",
+	"X-Forwarded-Server",
+	"X-Forwarded-Port",
+	"X-Original-Forwarded-For",
+	"X-Client-IP",
+	"X-Cluster-Client-IP",
+	"X-Originating-IP",
+	"X-Remote-IP",
+	"X-Remote-Addr",
+	"True-Client-IP",
+	"CF-Connecting-IP",
+	"CF-Connecting-IPv6",
+	"CF-Pseudo-IPv4",
+	"CF-IPCountry",
+	"Fastly-Client-IP",
+	"X-AppEngine-User-IP",
+}
+
 // Certificates is where the gateway takes the certificates it serves.
 type Certificates interface {
 	// Certificate is the certificate for hostname, or an error when there is
@@ -160,6 +186,9 @@ func NewProxy(dial func(ctx context.Context) (net.Conn, error), targetTLS bool, 
 			r.Out.Header.Del("X-Real-Ip")
 			if clientIP := r.Out.Header.Get("X-Forwarded-For"); clientIP != "" {
 				r.Out.Header.Set("X-Real-Ip", clientIP)
+			}
+			for _, name := range visitorAddressHeaders {
+				r.Out.Header.Del(name)
 			}
 		},
 		Transport: &http.Transport{

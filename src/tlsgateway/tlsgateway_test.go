@@ -116,6 +116,45 @@ func TestServeReplacesTheAddressHeadersABrowserSends(t *testing.T) {
 	}
 }
 
+// Shared with the platform: mo-platform-api-service MoK8sManagerNestUtils spec ("visitor address headers (shared
+// list with the operator)") sends the same headers. Neither proxy path lets one of them reach the app.
+var sentVisitorAddressHeaders = []string{
+	"Forwarded", "X-Forwarded", "Forwarded-For", "X-Forwarded-Server", "X-Forwarded-Port",
+	"X-Original-Forwarded-For", "X-Client-IP", "X-Cluster-Client-IP", "X-Originating-IP", "X-Remote-IP",
+	"X-Remote-Addr", "True-Client-IP", "CF-Connecting-IP", "CF-Connecting-IPv6", "CF-Pseudo-IPv4",
+	"CF-IPCountry", "Fastly-Client-IP", "X-AppEngine-User-IP",
+}
+
+func TestServeDropsTheVisitorAddressHeadersABrowserSends(t *testing.T) {
+	got := make(chan http.Header, 1)
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got <- r.Header.Clone()
+	}))
+	defer target.Close()
+
+	conn := serveOverPipe(t, target, NewSelfSigned(), "203.0.113.7")
+	client := tls.Client(conn, &tls.Config{ServerName: testHostname, InsecureSkipVerify: true}) //nolint:gosec
+	require.NoError(t, client.Handshake())
+	req, _ := http.NewRequest(http.MethodGet, "https://"+testHostname+"/", nil)
+	for _, name := range sentVisitorAddressHeaders {
+		req.Header.Set(name, "127.0.0.1")
+	}
+	req.Header.Set("X-App-Header", "kept")
+	require.NoError(t, req.Write(client))
+	res, err := http.ReadResponse(bufio.NewReader(client), req)
+	require.NoError(t, err)
+	_ = res.Body.Close()
+
+	header := <-got
+	for _, name := range sentVisitorAddressHeaders {
+		assert.Empty(t, header.Values(name), name)
+	}
+	assert.Equal(t, "203.0.113.7", header.Get("X-Forwarded-For"))
+	assert.Equal(t, "203.0.113.7", header.Get("X-Real-IP"))
+	assert.Equal(t, "kept", header.Get("X-App-Header"))
+	assert.ElementsMatch(t, sentVisitorAddressHeaders, visitorAddressHeaders)
+}
+
 func TestServeRefusesAnotherServerName(t *testing.T) {
 	target := httptest.NewServer(http.NotFoundHandler())
 	defer target.Close()
