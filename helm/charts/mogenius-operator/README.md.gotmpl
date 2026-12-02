@@ -190,18 +190,10 @@ helm template mogenius-operator mogenius/mogenius-operator \
 
 ### Pod Priority
 
-By default the chart sets no priority, so its pods get the cluster default.
-
-With `priorityClass.create: true` the chart creates a PriorityClass
-(`mogenius-operator-critical`, value `1000000`) and assigns it to the operator, Valkey and
-node-metrics pods. On a full cluster they are then scheduled ahead of ordinary workloads
-(priority `0`), and the node-metrics DaemonSet can preempt lower-priority pods to land on
-every node.
-
-```yaml
-priorityClass:
-  create: true
-```
+By default the chart creates a PriorityClass (`mogenius-operator-critical`, value `1000000`)
+and assigns it to the operator, Valkey and node-metrics pods. On a full cluster they are
+scheduled ahead of ordinary workloads (priority `0`), and the node-metrics DaemonSet can
+preempt lower-priority pods to land on every node.
 
 The class is intentionally far below the built-in `system-cluster-critical` and
 `system-node-critical` classes. Many clusters (GKE among them) only admit those in
@@ -211,7 +203,6 @@ To only queue ahead of other pods without ever evicting them:
 
 ```yaml
 priorityClass:
-  create: true
   preemptionPolicy: Never
 ```
 
@@ -224,6 +215,13 @@ valkey:
   priorityClassName: my-existing-class
 nodeMetrics:
   priorityClassName: my-existing-class
+```
+
+To set no priority at all and keep the cluster default:
+
+```yaml
+priorityClass:
+  create: false
 ```
 
 Kubernetes does not allow changing a PriorityClass's `value`. To change
