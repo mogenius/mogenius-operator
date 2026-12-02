@@ -125,7 +125,7 @@ priorityClass:
   # set their own priorityClassName. It is skipped automatically when every
   # enabled workload sets an override. With create false and no override, no
   # priorityClassName is set and the cluster default applies.
-  create: false
+  create: true
   # -- name of the PriorityClass (default: "<fullnameOverride>-critical")
   name: ""
   # -- priority value. Immutable in Kubernetes: changing it on an existing
