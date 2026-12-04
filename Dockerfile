@@ -22,7 +22,7 @@ FROM ${BPFTOOL_IMAGE} AS bpftool-source
 
 # Download the snoopy binary for the target platform from the pinned GitHub
 # release. Runs on the build platform (plain file download, no emulation).
-FROM --platform=$BUILDPLATFORM alpine:3.24 AS snoopy-source
+FROM --platform=$BUILDPLATFORM alpine:3.25 AS snoopy-source
 ARG SNOOPY_VERSION
 ARG TARGETARCH
 ARG TARGETVARIANT
