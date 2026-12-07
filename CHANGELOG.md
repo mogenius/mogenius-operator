@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.37.0](https://github.com/mogenius/mogenius-operator/compare/v2.36.0...v2.37.0) (2026-12-07)
+
+
+### Features
+
+* adding default priorityclass for mogenius operator ([d76044a](https://github.com/mogenius/mogenius-operator/commit/d76044a5e02c9ac6227a529bb375d5c3294d3801))
+
+
+### Bug Fixes
+
+* adapt readme to match new behaviour ([8788baf](https://github.com/mogenius/mogenius-operator/commit/8788baf6ccc6757bb6caa651d107bd60c0342281))
+* create priority class by default ([f117212](https://github.com/mogenius/mogenius-operator/commit/f117212468a52ce5058cb749c09b88885418fa22))
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.16.0 ([#1509](https://github.com/mogenius/mogenius-operator/issues/1509)) ([6f6c760](https://github.com/mogenius/mogenius-operator/commit/6f6c7606e03063212b379e2db7695687562b7f00))
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.17.0 ([#1512](https://github.com/mogenius/mogenius-operator/issues/1512)) ([7c75d5c](https://github.com/mogenius/mogenius-operator/commit/7c75d5c1ab131c640dc32c707ea0900cfeabceec))
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.18.0 ([#1515](https://github.com/mogenius/mogenius-operator/issues/1515)) ([383e670](https://github.com/mogenius/mogenius-operator/commit/383e6709494f4e386f77af1a48c471fda619d036))
+* **deps:** update module github.com/go-acme/lego/v5 to v5.8.2 ([#1506](https://github.com/mogenius/mogenius-operator/issues/1506)) ([6c54fd5](https://github.com/mogenius/mogenius-operator/commit/6c54fd5cdd32c8e10a5dfcd7112d17bb076ae9d9))
+* **deps:** update module github.com/go-acme/lego/v5 to v5.9.0 ([#1519](https://github.com/mogenius/mogenius-operator/issues/1519)) ([d52e493](https://github.com/mogenius/mogenius-operator/commit/d52e4933e855bd40dad41123dcb3b125001a8b25))
+* **deps:** update module github.com/modelcontextprotocol/go-sdk to v1.9.0 ([#1507](https://github.com/mogenius/mogenius-operator/issues/1507)) ([23e8c65](https://github.com/mogenius/mogenius-operator/commit/23e8c65e5cbb4c669f9e9602b457743f95bac704))
+* **deps:** update module github.com/ollama/ollama to v0.40.21 ([#1516](https://github.com/mogenius/mogenius-operator/issues/1516)) ([68e5562](https://github.com/mogenius/mogenius-operator/commit/68e5562c1056ece2022068a68f6113f4ef405654))
+* **deps:** update module github.com/openai/openai-go/v3 to v3.109.0 ([465347c](https://github.com/mogenius/mogenius-operator/commit/465347cde328eda3538493bb44059ded70eb87a6))
+* **deps:** update module github.com/openai/openai-go/v3 to v3.111.0 ([f3df03e](https://github.com/mogenius/mogenius-operator/commit/f3df03ec5bfdb02110ebabd58c10699f20f84e0c))
+* **deps:** update module golang.org/x/crypto to v0.60.0 ([#1520](https://github.com/mogenius/mogenius-operator/issues/1520)) ([f3bec58](https://github.com/mogenius/mogenius-operator/commit/f3bec5818d486462e2b73444f85d5c88886d6143))
+* **deps:** update module helm.sh/helm/v4 to v4.3.3 ([#1522](https://github.com/mogenius/mogenius-operator/issues/1522)) ([6ae5f12](https://github.com/mogenius/mogenius-operator/commit/6ae5f12b277555a72ef975ee0f43b9b228e70c38))
+
 ## [2.36.0](https://github.com/mogenius/mogenius-operator/compare/v2.35.0...v2.36.0) (2026-11-28)
 
 
