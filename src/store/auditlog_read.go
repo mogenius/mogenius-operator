@@ -39,6 +39,33 @@ const (
 	auditReadDedupePrefix = "audit-read-dedupe"
 )
 
+// Audit log categories for listing: changes (everything written by
+// AddToAuditLog and AddAiChatAuditLog) or read accesses.
+const (
+	AuditLogCategoryChanges = "changes"
+	AuditLogCategoryReads   = "reads"
+)
+
+// IsValidAuditLogCategory accepts the categories and "" (both).
+func IsValidAuditLogCategory(category string) bool {
+	return category == "" || category == AuditLogCategoryChanges || category == AuditLogCategoryReads
+}
+
+// IsReadAuditPattern tells read access entries from changes.
+func IsReadAuditPattern(pattern string) bool {
+	return strings.HasPrefix(pattern, "read/")
+}
+
+// auditKeyInCategory decides by key alone, so filtering needs no entry
+// loads: read entries are exactly those under auditLogReadPrefix.
+func auditKeyInCategory(key string, category string) bool {
+	if category == "" {
+		return true
+	}
+	isRead := strings.HasPrefix(key, auditLogReadPrefix+":")
+	return isRead == (category == AuditLogCategoryReads)
+}
+
 // AuditLogReadLimit caps read entries per resource, separately from
 // AuditLogLimit. Override via MO_AUDIT_LOG_READ_LIMIT.
 var AuditLogReadLimit = int64(1000)
