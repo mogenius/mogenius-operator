@@ -3040,6 +3040,8 @@ func (self *socketApi) registerPatterns() {
 			Offset        int    `json:"offset"`
 			WorkspaceName string `json:"workspaceName"`
 			Search        string `json:"search"`
+			// Category limits the list to "changes" or "reads"; empty lists both.
+			Category string `json:"category"`
 		}
 
 		type Response struct {
@@ -3069,7 +3071,7 @@ func (self *socketApi) registerPatterns() {
 						}, err
 					}
 				}
-				data, size, err := store.ListAuditLog(request.Limit, request.Offset, namespaces, clusterwide, request.WorkspaceName, request.Search)
+				data, size, err := store.ListAuditLogByCategory(request.Limit, request.Offset, namespaces, clusterwide, request.WorkspaceName, request.Search, request.Category)
 				if err != nil {
 					return Response{
 						Status:  "error",

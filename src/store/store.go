@@ -2257,18 +2257,28 @@ func eraseConfigSecrets(value any) any {
 const maxAuditListEntries = 10000
 
 func ListAuditLog(limit int, offset int, namespaces []string, clusterWide bool, workspaceName string, search string) ([]AuditLogEntry, int, error) {
+	return ListAuditLogByCategory(limit, offset, namespaces, clusterWide, workspaceName, search, "")
+}
+
+// ListAuditLogByCategory is ListAuditLog limited to changes or read
+// accesses (AuditLogCategoryChanges, AuditLogCategoryReads); an empty
+// category lists both.
+func ListAuditLogByCategory(limit int, offset int, namespaces []string, clusterWide bool, workspaceName string, search string, category string) ([]AuditLogEntry, int, error) {
+	if !IsValidAuditLogCategory(category) {
+		return []AuditLogEntry{}, 0, fmt.Errorf("unknown audit log category %q", category)
+	}
 	if limit <= 0 {
 		limit = 100
 	}
 
-	entries, totalCount, err := listAuditLogIndexed(limit, offset, namespaces, clusterWide, workspaceName, search)
+	entries, totalCount, err := listAuditLogIndexed(limit, offset, namespaces, clusterWide, workspaceName, search, category)
 	if err != nil {
 		// The index is an optimization, never a single point of failure:
 		// fall back to the scan-based path so listing keeps working.
 		if auditLogger != nil {
 			auditLogger.Warn("audit log index read failed, falling back to keyspace scan", "error", err)
 		}
-		return listAuditLogScan(limit, offset, namespaces, clusterWide, workspaceName, search)
+		return listAuditLogScan(limit, offset, namespaces, clusterWide, workspaceName, search, category)
 	}
 	return entries, totalCount, nil
 }
@@ -2279,7 +2289,7 @@ func ListAuditLog(limit int, offset int, namespaces []string, clusterWide bool, 
 // there is no search term, or the newest maxAuditListEntries candidates
 // when entry contents must be searched. Stale index members (entry expired
 // or pruned) are removed on sight and the selection retried.
-func listAuditLogIndexed(limit int, offset int, namespaces []string, clusterWide bool, workspaceName string, search string) ([]AuditLogEntry, int, error) {
+func listAuditLogIndexed(limit int, offset int, namespaces []string, clusterWide bool, workspaceName string, search string, category string) ([]AuditLogEntry, int, error) {
 	if err := ensureAuditLogIndex(); err != nil {
 		return nil, 0, err
 	}
@@ -2304,7 +2314,7 @@ func listAuditLogIndexed(limit int, offset int, namespaces []string, clusterWide
 	// window almost always comes up short and forces a full walk anyway,
 	// just with an extra wasted round trip first. So that path is left as
 	// the full ZREVRANGE below rather than pretending it is bounded.
-	if clusterWide && search == "" {
+	if clusterWide && search == "" && category == "" {
 		return listAuditLogIndexedClusterWidePage(client, ctx, offset, limit)
 	}
 
@@ -2343,6 +2353,9 @@ func listAuditLogIndexed(limit int, offset int, namespaces []string, clusterWide
 		}
 		candidates := make([]candidate, 0, len(members))
 		for _, key := range members {
+			if !auditKeyInCategory(key, category) {
+				continue
+			}
 			ns := auditKeyNamespace(key)
 			if clusterWide {
 				candidates = append(candidates, candidate{key: key})
@@ -2650,7 +2663,7 @@ func ensureAuditLogIndex() error {
 
 // listAuditLogScan is the pre-index implementation (full keyspace scan +
 // bulk MGET). Kept as the fallback when the index path fails.
-func listAuditLogScan(limit int, offset int, namespaces []string, clusterWide bool, workspaceName string, search string) ([]AuditLogEntry, int, error) {
+func listAuditLogScan(limit int, offset int, namespaces []string, clusterWide bool, workspaceName string, search string, category string) ([]AuditLogEntry, int, error) {
 	// Load ALL entries (no pagination yet) so we can sort by CreatedAt before paginating.
 	// GetObjectsByPrefixWithSizeAndNs applies offset/limit on unsorted SCAN keys,
 	// which can cause newer entries to be missed.
@@ -2674,6 +2687,16 @@ func listAuditLogScan(limit int, offset int, namespaces []string, clusterWide bo
 				allEntries = append(allEntries, entry)
 			}
 		}
+	}
+
+	if category != "" {
+		filtered := make([]AuditLogEntry, 0, len(allEntries))
+		for _, entry := range allEntries {
+			if IsReadAuditPattern(entry.Pattern) == (category == AuditLogCategoryReads) {
+				filtered = append(filtered, entry)
+			}
+		}
+		allEntries = filtered
 	}
 
 	// Filter by search term (case-insensitive) across key fields

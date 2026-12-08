@@ -241,13 +241,13 @@ func TestReadEntriesAppearInScanFallbackWithoutDedupeMarkers(t *testing.T) {
 	AddReadToAuditLog(nil, testReadAccess(ReadPatternSecret, "a@b.c", "ui"), ReadTarget{Kind: "Secret", Namespace: "prod", Name: "db"})
 	AddReadToAuditLog(nil, testReadAccess(ReadPatternSecret, "a@b.c", "ui"), ReadTarget{Kind: "Secret", Namespace: "staging", Name: "db"})
 
-	entries, total, err := listAuditLogScan(100, 0, []string{"prod"}, false, "ws-prod", "")
+	entries, total, err := listAuditLogScan(100, 0, []string{"prod"}, false, "ws-prod", "", "")
 	require.NoError(t, err)
 	assert.Equal(t, 1, total)
 	require.Len(t, entries, 1)
 	assert.Equal(t, "prod", entries[0].Namespace)
 
-	all, _, err := listAuditLogScan(100, 0, nil, true, "", "")
+	all, _, err := listAuditLogScan(100, 0, nil, true, "", "", "")
 	require.NoError(t, err)
 	assert.Len(t, all, 2)
 }
@@ -266,4 +266,73 @@ func TestSetupReadAudit(t *testing.T) {
 
 	assert.Error(t, SetupReadAudit(0, "soon"))
 	assert.Error(t, SetupReadAudit(0, "-1m"))
+}
+
+func TestListAuditLogByCategory(t *testing.T) {
+	newReadAuditTestStore(t, 0)
+
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	for i, name := range []string{"db", "api"} {
+		_, err := AddToAuditLog(structs.Datagram{
+			Id:        "req-" + name,
+			Pattern:   "update/workload",
+			Payload:   map[string]any{"namespace": "prod", "name": name},
+			CreatedAt: time.Now().Add(-time.Duration(i+1) * time.Minute),
+		}, logger, "ok", nil, nil, nil)
+		require.NoError(t, err)
+	}
+	AddAiChatAuditLog(logger, "ai/chat", map[string]any{"question": "hi"}, nil, "", structs.User{Email: "a@b.c"}, "ws-prod")
+	AddReadToAuditLog(nil, testReadAccess(ReadPatternSecret, "a@b.c", "ui"), ReadTarget{Kind: "Secret", Namespace: "prod", Name: "db"})
+	AddReadToAuditLog(nil, testReadAccess(ReadPatternPodLogs, "a@b.c", "ui"), ReadTarget{Kind: "Pod", Namespace: "prod", Name: "web-0", Container: "app"})
+	AddReadToAuditLog(nil, testReadAccess(ReadPatternSecret, "a@b.c", "ui"), ReadTarget{Kind: "Secret", Namespace: "staging", Name: "db"})
+
+	countReads := func(entries []AuditLogEntry) int {
+		reads := 0
+		for _, entry := range entries {
+			if IsReadAuditPattern(entry.Pattern) {
+				reads++
+			}
+		}
+		return reads
+	}
+
+	tests := []struct {
+		name        string
+		clusterWide bool
+		namespaces  []string
+		search      string
+		category    string
+		wantTotal   int
+		wantReads   int
+	}{
+		{name: "cluster-wide all", clusterWide: true, wantTotal: 6, wantReads: 3},
+		{name: "cluster-wide changes", clusterWide: true, category: AuditLogCategoryChanges, wantTotal: 3, wantReads: 0},
+		{name: "cluster-wide reads", clusterWide: true, category: AuditLogCategoryReads, wantTotal: 3, wantReads: 3},
+		{name: "workspace changes", namespaces: []string{"prod"}, category: AuditLogCategoryChanges, wantTotal: 3, wantReads: 0},
+		{name: "workspace reads", namespaces: []string{"prod"}, category: AuditLogCategoryReads, wantTotal: 2, wantReads: 2},
+		{name: "reads with search", clusterWide: true, search: "web-0", category: AuditLogCategoryReads, wantTotal: 1, wantReads: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			workspace := ""
+			if !tt.clusterWide {
+				workspace = "ws-prod"
+			}
+
+			entries, total, err := ListAuditLogByCategory(100, 0, tt.namespaces, tt.clusterWide, workspace, tt.search, tt.category)
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantTotal, total)
+			assert.Len(t, entries, tt.wantTotal)
+			assert.Equal(t, tt.wantReads, countReads(entries))
+
+			// the scan fallback must agree with the index
+			scanEntries, scanTotal, err := listAuditLogScan(100, 0, tt.namespaces, tt.clusterWide, workspace, tt.search, tt.category)
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantTotal, scanTotal)
+			assert.Equal(t, tt.wantReads, countReads(scanEntries))
+		})
+	}
+
+	_, _, err := ListAuditLogByCategory(100, 0, nil, true, "", "", "everything")
+	assert.Error(t, err)
 }
