@@ -365,6 +365,7 @@ func getKubernetesResourcesTool(args map[string]any, tc *ToolContext, valkeyClie
 
 	fullJSON, _ := json.Marshal(resources.Object)
 	result := compactResourceText(resources)
+	auditAiToolRead(tc, logger, "get_kubernetes_resources", store.ReadPatternSecret, store.SecretReadTargets(resources))
 	savedPercent := "n/a"
 	if len(fullJSON) > 0 {
 		savedPercent = fmt.Sprintf("%.0f%%", (1-float64(len(result))/float64(len(fullJSON)))*100)
@@ -566,6 +567,13 @@ func getPodLogsTool(args map[string]any, tc *ToolContext, valkeyClient valkeycli
 	if len(logs) == 0 {
 		return "No logs found for the specified pod/container."
 	}
+	auditAiToolRead(tc, logger, "get_pod_logs", store.ReadPatternPodLogs, []store.ReadTarget{{
+		Kind:       "Pod",
+		ApiVersion: "v1",
+		Namespace:  namespace,
+		Name:       podName,
+		Container:  container,
+	}})
 
 	// Final safety truncation if still too large after retries
 	if len(logs) > maxChars {

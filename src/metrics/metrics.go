@@ -25,7 +25,7 @@ var websocketConnected = promauto.NewGaugeVec(
 var auditLogEntriesWritten = promauto.NewCounterVec(
 	prometheus.CounterOpts{
 		Name: "mogenius_operator_audit_log_entries_written_total",
-		Help: "Audit log entries successfully persisted, by source (api, ai-chat).",
+		Help: "Audit log entries successfully persisted, by source (api, ai-chat, read).",
 	},
 	[]string{"source"},
 )
@@ -46,6 +46,17 @@ var auditLogEventsDropped = promauto.NewCounter(
 
 func IncAuditLogWritten(source string) {
 	auditLogEntriesWritten.WithLabelValues(source).Inc()
+}
+
+var auditLogReadsDeduped = promauto.NewCounter(
+	prometheus.CounterOpts{
+		Name: "mogenius_operator_audit_log_reads_deduped_total",
+		Help: "Read accesses not written to the audit log because the same user read the same target from the same source within MO_AUDIT_LOG_READ_DEDUPE_WINDOW.",
+	},
+)
+
+func AddAuditLogReadsDeduped(count int) {
+	auditLogReadsDeduped.Add(float64(count))
 }
 
 func IncAuditLogWriteFailure() {

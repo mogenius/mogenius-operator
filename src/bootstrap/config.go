@@ -343,6 +343,29 @@ func LoadConfigDeclarations(configModule *config.Config) {
 		},
 	})
 	configModule.Declare(config.ConfigDeclaration{
+		Key:          "MO_AUDIT_LOG_READ_LIMIT",
+		DefaultValue: new("1000"),
+		Description:  new("maximum number of read access entries (secrets, pod logs, files) to persist per resource, counted separately from changes"),
+		Envs:         []string{"audit_log_read_limit"},
+		Type:         new(config.ConfigVariableTypeInt),
+	})
+	configModule.Declare(config.ConfigDeclaration{
+		Key:          "MO_AUDIT_LOG_READ_DEDUPE_WINDOW",
+		DefaultValue: new("15m"),
+		Description:  new("repeated reads of the same target by the same user from the same source within this Go duration produce one audit entry; 0s disables dedupe"),
+		Envs:         []string{"audit_log_read_dedupe_window"},
+		Validate: func(value string) error {
+			window, err := time.ParseDuration(value)
+			if err != nil {
+				return fmt.Errorf("'MO_AUDIT_LOG_READ_DEDUPE_WINDOW' needs to be a Go duration (e.g. 15m): %s", err.Error())
+			}
+			if window < 0 {
+				return fmt.Errorf("'MO_AUDIT_LOG_READ_DEDUPE_WINDOW' must not be negative")
+			}
+			return nil
+		},
+	})
+	configModule.Declare(config.ConfigDeclaration{
 		Key:          "MO_STORAGE_HELPER_TTL",
 		DefaultValue: new("15m"),
 		Description:  new("idle TTL after which an unused storage helper pod (PVC browsing) is deleted, as Go duration"),

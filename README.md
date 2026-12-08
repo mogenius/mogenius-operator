@@ -120,6 +120,8 @@ if [[ -f .env ]]; then export $(grep -v '^#' .env | xargs); fi
 | `MO_GIT_USER_EMAIL` | `git@mogenius.com` | Git email for IaC operations |
 | `MO_AUDIT_LOG_LIMIT` | `1000` | Maximum number of audit log entries to persist per resource (namespace/name pair), not globally |
 | `MO_AUDIT_LOG_TTL` | `336h` | Retention of audit log entries as Go duration (336h = 14 days) |
+| `MO_AUDIT_LOG_READ_LIMIT` | `1000` | Maximum number of read access entries (secrets, pod logs, files) to persist per resource, counted separately from changes |
+| `MO_AUDIT_LOG_READ_DEDUPE_WINDOW` | `15m` | Repeated reads of the same target by the same user from the same source within this window produce one audit entry; `0s` disables dedupe |
 | `MO_ENABLE_AUTO_UPGRADE` | `true` | Enable automatic operator self-upgrades triggered by the platform |
 | `MO_ENABLE_POD_STATS_COLLECTOR` | `true` | Enable collection of pod CPU/memory stats |
 | `MO_ENABLE_TRAFFIC_COLLECTOR` | `false` | Enable collection of network traffic stats |
