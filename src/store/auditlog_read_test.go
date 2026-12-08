@@ -96,7 +96,7 @@ func entriesWithPattern(entries []AuditLogEntry, pattern string) []AuditLogEntry
 }
 
 func TestSecretReadTargetsOnlyForSecretsWithValues(t *testing.T) {
-	withData := testSecret("prod", "db", map[string]any{"password": "c2VjcmV0"})
+	withData := testSecret("prod", "db", map[string]any{"fixture-key": "Zml4dHVyZQ=="})
 	withStringData := testSecret("prod", "api", nil)
 	withStringData.Object["stringData"] = map[string]any{"token": "plain"}
 	stripped := testSecret("prod", "stripped", nil)
@@ -118,7 +118,8 @@ func TestSecretReadTargetsOnlyForSecretsWithValues(t *testing.T) {
 func TestAddReadToAuditLogStoresCoordinatesOnly(t *testing.T) {
 	newReadAuditTestStore(t, 0)
 
-	secret := testSecret("prod", "db", map[string]any{"password": "c3VwZXItc2VjcmV0"})
+	// a fixture value no secret scanner mistakes for a credential
+	secret := testSecret("prod", "db", map[string]any{"fixture-key": "Zml4dHVyZS12YWx1ZQ=="})
 	AddReadsToAuditLog(nil, testReadAccess(ReadPatternSecret, "a@b.c", "ui"), SecretReadTargets(secret))
 
 	entries := listAllAuditEntries(t)
@@ -138,8 +139,8 @@ func TestAddReadToAuditLogStoresCoordinatesOnly(t *testing.T) {
 
 	raw, err := json.Marshal(entry)
 	require.NoError(t, err)
-	assert.NotContains(t, string(raw), "c3VwZXItc2VjcmV0")
-	assert.NotContains(t, string(raw), "password")
+	assert.NotContains(t, string(raw), "Zml4dHVyZS12YWx1ZQ==", "the value must not be stored")
+	assert.NotContains(t, string(raw), "fixture-key", "not even the key names are stored")
 }
 
 func TestAddReadToAuditLogPodLogsAndFileTargets(t *testing.T) {
