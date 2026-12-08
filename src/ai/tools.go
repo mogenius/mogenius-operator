@@ -317,6 +317,37 @@ func newToolContextFromAgent(agent *v1alpha1.Agent, resolvedNamespaces []string)
 // AI-driven changes. It runs synchronously inside the tool: the mutation is
 // audited even when the chat turn aborts before its summary entry.
 func auditAiToolMutation(tc *ToolContext, logger *slog.Logger, toolName string, args map[string]any, result any, err error, oldObj, newObj *unstructured.Unstructured) {
+	user, workspace := toolAuditUser(tc)
+	datagram := structs.Datagram{
+		Id:        utils.NanoId(),
+		Pattern:   "ai/tool/" + toolName,
+		Payload:   args,
+		CreatedAt: time.Now(),
+		User:      user,
+		Workspace: workspace,
+	}
+	_, _ = store.AddToAuditLog(datagram, logger, result, err, oldObj, newObj)
+}
+
+// auditAiToolRead writes a read access entry for content an AI tool hands
+// to the model (Secret values, pod logs). Same attribution as
+// auditAiToolMutation; dedupe and the entry layout are the store's.
+func auditAiToolRead(tc *ToolContext, logger *slog.Logger, toolName string, pattern string, targets []store.ReadTarget) {
+	if len(targets) == 0 {
+		return
+	}
+	user, workspace := toolAuditUser(tc)
+	store.AddReadsToAuditLog(logger, store.ReadAccess{
+		Pattern:   pattern,
+		Via:       "ai/tool/" + toolName,
+		RequestId: utils.NanoId(),
+		User:      user,
+		Workspace: workspace,
+	}, targets)
+}
+
+// toolAuditUser is the user an AI tool call is attributed to.
+func toolAuditUser(tc *ToolContext) (structs.User, string) {
 	// "no unattributed actions": fall back to the insight system user when
 	// no chat user is present (defense in depth — the insight path only
 	// offers read-only tools).
@@ -332,15 +363,7 @@ func auditAiToolMutation(tc *ToolContext, logger *slog.Logger, toolName string, 
 		}
 		workspace = tc.Workspace
 	}
-	datagram := structs.Datagram{
-		Id:        utils.NanoId(),
-		Pattern:   "ai/tool/" + toolName,
-		Payload:   args,
-		CreatedAt: time.Now(),
-		User:      user,
-		Workspace: workspace,
-	}
-	_, _ = store.AddToAuditLog(datagram, logger, result, err, oldObj, newObj)
+	return user, workspace
 }
 
 func mergeAnnotationsAndLabels(annotations, labels map[string]string) map[string]string {

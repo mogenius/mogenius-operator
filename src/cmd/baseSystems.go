@@ -54,6 +54,10 @@ func initializeBaseSystems(
 	assert.Assert(err == nil, err)
 	err = store.Setup(logManagerModule, valkeyClient, auditLogLimit, configModule.Get("MO_AUDIT_LOG_TTL"))
 	assert.Assert(err == nil, err)
+	auditLogReadLimit, err := configModule.TryGetInt("MO_AUDIT_LOG_READ_LIMIT")
+	assert.Assert(err == nil, err)
+	err = store.SetupReadAudit(auditLogReadLimit, configModule.Get("MO_AUDIT_LOG_READ_DEDUPE_WINDOW"))
+	assert.Assert(err == nil, err)
 
 	err = mokubernetes.Setup(logManagerModule, configModule, clientProvider, valkeyClient)
 	assert.Assert(err == nil, err)

@@ -951,6 +951,7 @@ func (self *socketApi) registerPatterns() {
 					// the API answers 416; nothing to stream
 					return info, nil
 				}
+				store.AddReadToAuditLog(self.logger, store.ReadAccessFromDatagram(store.ReadPatternFile, datagram), fileReadTarget(request.File))
 				go stream.FileDownloadStream(
 					stream.FileDownloadStreamRequest{
 						WsConnection: request.WsConnection,
@@ -1371,7 +1372,9 @@ func (self *socketApi) registerPatterns() {
 		PatternHandle{self, "cluster/helm-release-get-workloads"},
 		PatternConfig{},
 		func(datagram structs.Datagram, request helm.HelmReleaseGetWorkloadsRequest) ([]unstructured.Unstructured, error) {
-			return helm.HelmReleaseGetWorkloads(self.valkeyClient, request)
+			items, err := helm.HelmReleaseGetWorkloads(self.valkeyClient, request)
+			self.auditSecretReads(datagram, items)
+			return items, err
 		},
 	)
 
@@ -1668,6 +1671,7 @@ func (self *socketApi) registerPatterns() {
 			if err := services.AuthorizeUserPodAccess(identity, request.Namespace, request.Pod, "log", "get"); err != nil {
 				return nil, err
 			}
+			store.AddReadToAuditLog(self.logger, store.ReadAccessFromDatagram(store.ReadPatternPodLogs, datagram), podLogsReadTarget(request.Namespace, request.Pod, request.Container))
 			go self.logStreamConnection(request)
 			return nil, nil
 		},
@@ -1712,7 +1716,9 @@ func (self *socketApi) registerPatterns() {
 			PatternHandle{self, "get/workload-list"},
 			PatternConfig{},
 			func(datagram structs.Datagram, request Request) (unstructured.UnstructuredList, error) {
-				return kubernetes.GetUnstructuredResourceListFromStore(request.ApiVersion, request.Kind, request.Namespace, request.WithData), nil
+				list := kubernetes.GetUnstructuredResourceListFromStore(request.ApiVersion, request.Kind, request.Namespace, request.WithData)
+				self.auditSecretReads(datagram, list.Items)
+				return list, nil
 			},
 		)
 	}
@@ -1722,7 +1728,9 @@ func (self *socketApi) registerPatterns() {
 			PatternHandle{self, "get/workload-list-paginated"},
 			PatternConfig{},
 			func(datagram structs.Datagram, request ResourcesPaginatedRequest) (ResourcesPaginatedResponse, error) {
-				return self.apiService.GetResourceListByWhitelistPaginated(request)
+				page, err := self.apiService.GetResourceListByWhitelistPaginated(request)
+				self.auditSecretReads(datagram, page.Items)
+				return page, err
 			},
 		)
 	}
@@ -1731,7 +1739,9 @@ func (self *socketApi) registerPatterns() {
 		PatternHandle{self, "get/namespace-workload-list"},
 		PatternConfig{},
 		func(datagram structs.Datagram, request kubernetes.GetUnstructuredNamespaceResourceListRequest) ([]unstructured.Unstructured, error) {
-			return kubernetes.GetUnstructuredNamespaceResourceList(request.Namespace, request.Whitelist, request.Blacklist)
+			items, err := kubernetes.GetUnstructuredNamespaceResourceList(request.Namespace, request.Whitelist, request.Blacklist)
+			self.auditSecretReads(datagram, items)
+			return items, err
 		},
 	)
 
@@ -1758,8 +1768,13 @@ func (self *socketApi) registerPatterns() {
 		PatternHandle{self, "get/workload"},
 		PatternConfig{},
 		func(datagram structs.Datagram, request utils.WorkloadSingleRequest) (*unstructured.Unstructured, error) {
-			// we skip the audit log here because this is a read operation and it would spam the logs
-			return kubernetes.GetUnstructuredResourceFromStore(request.ApiVersion, request.Kind, request.Namespace, request.ResourceName)
+			// Reads are no change entries (they would spam the per-resource
+			// budget); a delivered Secret is audited as a read access.
+			res, err := kubernetes.GetUnstructuredResourceFromStore(request.ApiVersion, request.Kind, request.Namespace, request.ResourceName)
+			if err == nil && res != nil {
+				self.auditSecretReads(datagram, []unstructured.Unstructured{*res})
+			}
+			return res, err
 		},
 	)
 
@@ -1856,7 +1871,11 @@ func (self *socketApi) registerPatterns() {
 				if tailLines <= 0 {
 					tailLines = 100
 				}
-				return kubernetes.GetPodLogs(request.Namespace, request.PodName, request.Container, tailLines, request.Previous)
+				logs, err := kubernetes.GetPodLogs(request.Namespace, request.PodName, request.Container, tailLines, request.Previous)
+				if err == nil {
+					store.AddReadToAuditLog(self.logger, store.ReadAccessFromDatagram(store.ReadPatternPodLogs, datagram), podLogsReadTarget(request.Namespace, request.PodName, request.Container))
+				}
+				return logs, err
 			},
 		)
 	}
@@ -2383,7 +2402,9 @@ func (self *socketApi) registerPatterns() {
 			PatternHandle{self, "get/workspace-workloads"},
 			PatternConfig{},
 			func(datagram structs.Datagram, request Request) ([]unstructured.Unstructured, error) {
-				return self.apiService.GetWorkspaceResources(request.WorkspaceName, request.Whitelist, request.Blacklist, request.NamespaceWhitelist)
+				items, err := self.apiService.GetWorkspaceResources(request.WorkspaceName, request.Whitelist, request.Blacklist, request.NamespaceWhitelist)
+				self.auditSecretReads(datagram, items)
+				return items, err
 			},
 		)
 	}
@@ -2416,7 +2437,7 @@ func (self *socketApi) registerPatterns() {
 			PatternHandle{self, "get/workspace-workloads-paginated"},
 			PatternConfig{},
 			func(datagram structs.Datagram, request PaginatedRequest) (WorkspaceResourcesPaginatedResponse, error) {
-				return self.apiService.GetWorkspaceResourcesPaginated(request.WorkspaceName, WorkspaceResourcesPaginatedRequest{
+				page, err := self.apiService.GetWorkspaceResourcesPaginated(request.WorkspaceName, WorkspaceResourcesPaginatedRequest{
 					Whitelist:          request.Whitelist,
 					Blacklist:          request.Blacklist,
 					NamespaceWhitelist: request.NamespaceWhitelist,
@@ -2428,6 +2449,8 @@ func (self *socketApi) registerPatterns() {
 					SearchFilters:      request.SearchFilters,
 					SearchFilterGroups: request.SearchFilterGroups,
 				})
+				self.auditSecretReads(datagram, page.Items)
+				return page, err
 			},
 		)
 	}
@@ -3196,7 +3219,18 @@ func (self *socketApi) registerPatterns() {
 		PatternHandle{self, "sealed-secret/get-certificate"},
 		PatternConfig{},
 		func(datagram structs.Datagram, request Void) (*v1.Secret, error) {
-			return self.sealedSecret.GetMainSecret()
+			secret, err := self.sealedSecret.GetMainSecret()
+			if err == nil && secret != nil {
+				// Delivers tls.key as well; audited as a Secret read until
+				// the public and private key get their own patterns.
+				store.AddReadToAuditLog(self.logger, store.ReadAccessFromDatagram(store.ReadPatternSecret, datagram), store.ReadTarget{
+					Kind:       "Secret",
+					ApiVersion: "v1",
+					Namespace:  secret.Namespace,
+					Name:       secret.Name,
+				})
+			}
+			return secret, err
 		},
 	)
 
