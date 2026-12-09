@@ -91,7 +91,7 @@ test-e2e: generate
 
 # Execute golangci-lint (same version as CI, see .github/workflows/ci.yaml)
 golangci-lint: generate
-    go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run --config=.golangci.yml '--max-same-issues=0' ./src/...
+    go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run --config=.golangci.yml '--max-same-issues=0' ./src/...
 
 # Build a multi-arch container image as a local manifest list.
 # parallelism caps the compiler's concurrent processes; see GO_BUILD_PARALLELISM
