@@ -51,6 +51,11 @@ type ArgoCDSettings struct {
 }
 
 type FluxCDSettings struct {
+	// ExtrasRetryInterval, when set, has the extras release retry a failed
+	// install or upgrade at this interval, without limit, instead of the
+	// default 5m. For extras that are expected to fail until something
+	// outside the release catches up (see reconcileVibeCodingValues).
+	ExtrasRetryInterval string
 }
 
 type HelmChartReference struct {

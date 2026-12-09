@@ -155,10 +155,31 @@ func (d *reconcilerModule) deliveryStates(ctx context.Context, engine string, na
 		// vibeCoding has no HelmRelease of its own: its moac release only
 		// carries the Kustomization that does the work.
 		if root := d.vibeCodingRoot(ctx, namespace); root != nil {
-			states[componentVibeCoding] = fluxDeliveryState(root)
+			values, hasValues := states[componentVibeCodingValues+"-resources"]
+			states[componentVibeCoding] = vibeCodingDeliveryState(fluxDeliveryState(root), values, hasValues)
 		}
 	}
 	return states
+}
+
+// vibeCodingDeliveryState folds the release that carries
+// spec.vibeCoding.patches into vibeCoding's state. The root speaks first: while
+// the installation itself is not synced, that is the news. Once it is, a values
+// release that failed -- or has not installed yet -- means the installation
+// runs without the customization the spec asks for, and the condition says so
+// (DeliveryFailed, or Pending while the release reports nothing yet) instead
+// of reporting Ready.
+func vibeCodingDeliveryState(root, values deliveryState, hasValues bool) deliveryState {
+	if !root.ready || !hasValues || values.ready {
+		return root
+	}
+	if values.message == "" {
+		return deliveryState{found: true}
+	}
+	return deliveryState{
+		found:   true,
+		message: "patches (" + componentVibeCodingValues + "-resources): " + values.message,
+	}
 }
 
 // vibeCodingRoot is the Kustomization vibeCoding syncs the installation with,

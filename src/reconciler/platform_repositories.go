@@ -58,7 +58,8 @@ func (d *reconcilerModule) reconcilePlatformRepositories(
 	// Each repository on its own: one that cannot be synced must not keep the
 	// others from it.
 	var errs []error
-	githubProvider := githubProviderUnknown
+	// One CRD read per provider and sweep, however many repositories use it.
+	providerSupport := map[string]bool{}
 	for _, repo := range spec.GitOps.Repositories {
 		// Application repositories are declared for the mogenius platform, not
 		// for this operator: no sync objects.
@@ -85,12 +86,14 @@ func (d *reconcilerModule) reconcilePlatformRepositories(
 			}
 
 		case gitOpsEngineFlux:
-			if repo.GitHubApp != nil {
-				if githubProvider == githubProviderUnknown {
-					githubProvider = d.fluxGitHubProviderSupport(ctx)
+			if provider := fluxGitProvider(repo); provider != "" {
+				supported, checked := providerSupport[provider]
+				if !checked {
+					supported = d.fluxGitProviderSupported(ctx, provider)
+					providerSupport[provider] = supported
 				}
-				if githubProvider == githubProviderUnsupported {
-					errs = append(errs, fmt.Errorf("git repository %q: githubApp needs Flux v2.5 or later, the installed GitRepository CRD does not accept provider: github", name))
+				if !supported {
+					errs = append(errs, fmt.Errorf("git repository %q: provider %s needs Flux %s or later, the installed GitRepository CRD does not accept provider: %s", name, provider, fluxGitProviderMinVersion[provider], provider))
 					continue
 				}
 			}
@@ -111,35 +114,34 @@ func (d *reconcilerModule) reconcilePlatformRepositories(
 	return nil
 }
 
-type githubProviderSupport int
-
-const (
-	githubProviderUnknown githubProviderSupport = iota
-	githubProviderSupported
-	githubProviderUnsupported
-)
-
 var customResourceDefinitionGVR = schema.GroupVersionResource{
 	Group:    "apiextensions.k8s.io",
 	Version:  "v1",
 	Resource: "customresourcedefinitions",
 }
 
-// fluxGitHubProviderSupport reads the GitRepository CRD's schema. provider:
-// github arrived with Flux v2.5; an older CRD rejects the whole object. A CRD
-// that cannot be read is given the benefit of the doubt, and the apply reports
-// whatever is actually wrong.
-func (d *reconcilerModule) fluxGitHubProviderSupport(ctx context.Context) githubProviderSupport {
+// fluxGitProviderMinVersion is the Flux release whose GitRepository CRD first
+// accepts each spec.provider, for the error a too-old CRD gets.
+var fluxGitProviderMinVersion = map[string]string{
+	"azure":  "v2.4",
+	"github": "v2.5",
+}
+
+// fluxGitProviderSupported reads the GitRepository CRD's schema: an older CRD
+// rejects the whole object over a provider it does not know (github arrived
+// with Flux v2.5, azure with v2.4). A CRD that cannot be read is given the
+// benefit of the doubt, and the apply reports whatever is actually wrong.
+func (d *reconcilerModule) fluxGitProviderSupported(ctx context.Context, provider string) bool {
 	crd, err := d.clientProvider.DynamicClient().Resource(customResourceDefinitionGVR).
 		Get(ctx, utils.GitRepositoryResource.Plural+".source.toolkit.fluxcd.io", metav1.GetOptions{})
 	if err != nil {
-		d.logger.Warn("could not read the GitRepository CRD to check for provider: github", "error", err)
-		return githubProviderSupported
+		d.logger.Warn("could not read the GitRepository CRD to check for the provider", "provider", provider, "error", err)
+		return true
 	}
-	return gitRepositoryCRDGitHubProviderSupport(crd)
+	return gitRepositoryCRDAcceptsProvider(crd, provider)
 }
 
-func gitRepositoryCRDGitHubProviderSupport(crd *unstructured.Unstructured) githubProviderSupport {
+func gitRepositoryCRDAcceptsProvider(crd *unstructured.Unstructured, provider string) bool {
 	versions, _, _ := unstructured.NestedSlice(crd.Object, "spec", "versions")
 	for _, version := range versions {
 		version, ok := version.(map[string]any)
@@ -148,12 +150,12 @@ func gitRepositoryCRDGitHubProviderSupport(crd *unstructured.Unstructured) githu
 		}
 		enum, _, _ := unstructured.NestedSlice(version, "schema", "openAPIV3Schema", "properties", "spec", "properties", "provider", "enum")
 		for _, value := range enum {
-			if value == "github" {
-				return githubProviderSupported
+			if value == provider {
+				return true
 			}
 		}
 	}
-	return githubProviderUnsupported
+	return false
 }
 
 // applyPlatformObject applies one object, labelled so it is recognisable as the
@@ -259,6 +261,11 @@ func (d *reconcilerModule) fluxRepositorySecretName(
 ) string {
 	if repo.ExternalSecret != nil {
 		return name
+	}
+	// Authenticated by the controller's cloud identity (provider: azure); a
+	// <name>-repository Secret left over from a bootstrap is not its credential.
+	if repo.Provider != "" {
+		return ""
 	}
 	// Written by reconcileGitHubAppCredentials, possibly later in this same
 	// sweep, so its absence right now is not a reason to drop the reference.
