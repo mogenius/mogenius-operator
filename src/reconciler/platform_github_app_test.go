@@ -266,10 +266,13 @@ func gitRepositoryCRD(providerEnum ...any) *unstructured.Unstructured {
 	}}
 }
 
-func TestGitRepositoryCRDGitHubProviderSupport(t *testing.T) {
-	assert.Equal(t, githubProviderSupported, gitRepositoryCRDGitHubProviderSupport(gitRepositoryCRD("generic", "azure", "github")))
-	assert.Equal(t, githubProviderUnsupported, gitRepositoryCRDGitHubProviderSupport(gitRepositoryCRD("generic", "azure")))
-	assert.Equal(t, githubProviderUnsupported, gitRepositoryCRDGitHubProviderSupport(gitRepositoryCRD()))
+func TestGitRepositoryCRDAcceptsProvider(t *testing.T) {
+	assert.True(t, gitRepositoryCRDAcceptsProvider(gitRepositoryCRD("generic", "azure", "github"), "github"))
+	assert.False(t, gitRepositoryCRDAcceptsProvider(gitRepositoryCRD("generic", "azure"), "github"))
+	assert.False(t, gitRepositoryCRDAcceptsProvider(gitRepositoryCRD(), "github"))
+
+	assert.True(t, gitRepositoryCRDAcceptsProvider(gitRepositoryCRD("generic", "azure"), "azure"))
+	assert.False(t, gitRepositoryCRDAcceptsProvider(gitRepositoryCRD(), "azure"))
 }
 
 func TestDeclaredComponentsReportsGitHubAppCredentials(t *testing.T) {

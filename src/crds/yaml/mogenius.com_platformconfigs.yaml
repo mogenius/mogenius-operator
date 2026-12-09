@@ -598,6 +598,39 @@ spec:
                           type: string
                         path:
                           type: string
+                        provider:
+                          description: "Provider authenticates the engine to the repository
+                            with the cloud\nidentity of its controller instead of
+                            a Secret. Flux only: it becomes\nthe GitRepository's spec.provider,
+                            and the GitRepository carries no\nsecretRef. Argo CD ignores
+                            it.\n\n\"azure\" reads an Azure DevOps repository with
+                            Azure Workload Identity\n(Flux v2.4 or later). The url
+                            must have the form\nhttps://dev.azure.com/<organization>/<project>/_git/<repository>.
+                            The\nidentity is source-controller's, so its ServiceAccount
+                            needs the\nazure.workload.identity/client-id annotation
+                            (and tenant-id where the\nidentity lives in another tenant)
+                            and its pods the label\nazure.workload.identity/use: \"true\".
+                            Set both through\nspec.gitOps.fluxcd.instance.kustomize:\n\n\tkustomize:\n\t
+                            \ patches:\n\t    - target: {kind: ServiceAccount, name:
+                            source-controller}\n\t      patch: |\n\t        apiVersion:
+                            v1\n\t        kind: ServiceAccount\n\t        metadata:\n\t
+                            \         name: source-controller\n\t          annotations:\n\t
+                            \           azure.workload.identity/client-id: <client
+                            ID>\n\t            azure.workload.identity/tenant-id:
+                            <tenant ID>\n\t    - target: {kind: Deployment, name:
+                            source-controller}\n\t      patch: |\n\t        apiVersion:
+                            apps/v1\n\t        kind: Deployment\n\t        metadata:\n\t
+                            \         name: source-controller\n\t          labels:\n\t
+                            \           azure.workload.identity/use: \"true\"\n\t
+                            \       spec:\n\t          template:\n\t            metadata:\n\t
+                            \             labels:\n\t                azure.workload.identity/use:
+                            \"true\"\n\nThe managed identity needs a federated credential
+                            for the\nsource-controller ServiceAccount in the Flux
+                            namespace and read access\nto the repository in Azure
+                            DevOps."
+                          enum:
+                          - azure
+                          type: string
                         revision:
                           type: string
                         type:
@@ -630,8 +663,8 @@ spec:
                               - PULL_REQUEST
                               type: string
                             provider:
-                              description: Provider is "GIT_HUB", "GIT_LAB", "GITEA" or "BITBUCKET".
-                                Derived from url when empty.
+                              description: Provider is "GIT_HUB", "GIT_LAB", "GITEA"
+                                or "BITBUCKET". Derived from url when empty.
                               type: string
                             secretRef:
                               description: |-
@@ -680,6 +713,10 @@ spec:
                       - message: write.secretRef cannot be combined with githubApp,
                           the write token is minted from the app
                         rule: '!(has(self.githubApp) && has(self.write) && has(self.write.secretRef))'
+                      - message: provider cannot be combined with externalSecret or
+                          githubApp, it authenticates without a Secret
+                        rule: '!(has(self.provider) && (has(self.externalSecret) ||
+                          has(self.githubApp)))'
                     type: array
                 type: object
               kubePrometheusStack:
@@ -926,17 +963,44 @@ spec:
                       description: |-
                         VibeCodingPatchReference applies a PlatformPatch to one named resource of
                         the vibe-coding-gitops-infra repository. Its ValuesObject ships as a
-                        "<target>-custom-values" ConfigMap for that repository's own manifests to
-                        read (there is no chart for it to merge into, unlike PlatformConfigPatchReference);
-                        its ExtraObjects ship as-is, same as everywhere else.
+                        "<target>-custom-values" ConfigMap (key values.yaml, labelled
+                        reconcile.fluxcd.io/watch: Enabled) in the target HelmRelease's namespace,
+                        where that HelmRelease reads it through an optional valuesFrom and is
+                        upgraded whenever it changes (there is no chart for it to merge into,
+                        unlike PlatformConfigPatchReference); its ExtraObjects ship as-is, same as
+                        everywhere else.
+
+                        Both ship in a release of their own, vibe-coding-values-resources, apart
+                        from the one that carries the vibe-coding sync. The operator creates the
+                        target namespace when it does not exist yet, so the values are in place
+                        before the target is first installed (values such as a Service's load
+                        balancer annotations only count at install time). It never changes or
+                        deletes an existing namespace; vibe-coding-gitops-infra adopts the one it
+                        created and stays its only owner. The release retries every 30s until it
+                        is installed, and its failures show in the vibe-coding condition.
+
+                        A "<target>-custom-values" ConfigMap that already exists, made by hand or
+                        by a Kustomization, conflicts with this release: Helm refuses to adopt it
+                        ("invalid ownership metadata") where helm-controller cannot take ownership,
+                        and a Kustomization would keep writing (and eventually prune) it. Remove it
+                        from its Kustomization first, then delete it, or label it
+                        app.kubernetes.io/managed-by: Helm and annotate it
+                        meta.helm.sh/release-name: vibe-coding-values-resources and
+                        meta.helm.sh/release-namespace: <Flux namespace>.
                       properties:
                         name:
                           description: Name of the PlatformPatch resource to apply.
                           type: string
+                        namespace:
+                          description: |-
+                            Namespace of the target HelmRelease, where its custom-values ConfigMap
+                            goes. Defaults to Target, e.g. "monitoring" is needed for
+                            "kube-prometheus-stack".
+                          type: string
                         target:
                           description: |-
-                            Target names the resource in the vibe-coding-gitops-infra repository
-                            this patch customizes, e.g. "external-dns".
+                            Target names the HelmRelease in the vibe-coding-gitops-infra repository
+                            this patch customizes, e.g. "traefik".
                           type: string
                       type: object
                     type: array

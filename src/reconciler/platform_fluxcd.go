@@ -229,8 +229,8 @@ func fluxGitRepositoryObject(name string, repo v1alpha1.GitOpsRepositoryConfig, 
 	if secretName != "" {
 		spec["secretRef"] = map[string]any{"name": secretName}
 	}
-	if repo.GitHubApp != nil {
-		spec["provider"] = "github"
+	if provider := fluxGitProvider(repo); provider != "" {
+		spec["provider"] = provider
 	}
 	return map[string]any{
 		"apiVersion": "source.toolkit.fluxcd.io/v1",
@@ -241,6 +241,17 @@ func fluxGitRepositoryObject(name string, repo v1alpha1.GitOpsRepositoryConfig, 
 		},
 		"spec": spec,
 	}
+}
+
+// fluxGitProvider is the GitRepository's spec.provider, empty for Flux's
+// default (generic, authenticated by secretRef): github for a GitHub App,
+// otherwise whatever the entry declares, e.g. azure for Azure DevOps with
+// workload identity. The CRD makes the two mutually exclusive.
+func fluxGitProvider(repo v1alpha1.GitOpsRepositoryConfig) string {
+	if repo.GitHubApp != nil {
+		return "github"
+	}
+	return repo.Provider
 }
 
 // fluxReadUsername is the username of a repository's Flux read credential: git

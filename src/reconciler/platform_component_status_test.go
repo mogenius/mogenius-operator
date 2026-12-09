@@ -207,3 +207,25 @@ func TestDeliveredStateForAComponentTheEngineHasNotSeen(t *testing.T) {
 
 	assert.False(t, ok, "no object yet is not the same as a verdict")
 }
+
+// The release carrying spec.vibeCoding.patches only speaks once the root is
+// Ready: a failed one means the installation runs without the customization
+// the spec asks for.
+func TestVibeCodingDeliveryStateFoldsInTheValuesRelease(t *testing.T) {
+	ready := deliveryState{found: true, ready: true, message: "Applied revision"}
+	syncing := deliveryState{found: true, message: "reconciling"}
+	failed := deliveryState{found: true, message: "namespaces \"monitoring\" not found"}
+
+	assert.Equal(t, ready, vibeCodingDeliveryState(ready, deliveryState{}, false), "no patches, no release")
+	assert.Equal(t, ready, vibeCodingDeliveryState(ready, ready, true))
+	assert.Equal(t, syncing, vibeCodingDeliveryState(syncing, failed, true), "the root speaks first")
+
+	state := vibeCodingDeliveryState(ready, failed, true)
+	assert.False(t, state.ready)
+	assert.True(t, state.found)
+	assert.Contains(t, state.message, "vibe-coding-values-resources")
+	assert.Contains(t, state.message, "not found")
+
+	// No verdict from the release yet: Pending, not failed.
+	assert.Equal(t, deliveryState{found: true}, vibeCodingDeliveryState(ready, deliveryState{found: true}, true))
+}

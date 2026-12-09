@@ -302,6 +302,9 @@ func buildFluxMoacHelmRelease(component string, artifact GitOpsArtifact, namespa
 			"rawResources": artifact.ExtraObjects,
 		},
 	}
+	if artifact.FluxCD != nil && artifact.FluxCD.ExtrasRetryInterval != "" {
+		retryUntilInstalled(spec, artifact.FluxCD.ExtrasRetryInterval)
+	}
 	if dependsOnComponent {
 		spec["dependsOn"] = []any{
 			map[string]any{
@@ -323,6 +326,26 @@ func buildFluxMoacHelmRelease(component string, artifact GitOpsArtifact, namespa
 			},
 			"spec": spec,
 		},
+	}
+}
+
+// retryUntilInstalled retries a failed install or upgrade at interval,
+// without limit.
+//
+// The strategy is RetryOnFailure, which helm-controller only knows since
+// Flux v2.7; an older CRD prunes the field, the release falls back to
+// RemediateOnFailure and, with its default of no retries, stalls after the
+// first failure. The unlimited remediation retries cover that case. Flux
+// ignores them under RetryOnFailure, so newer versions behave as before.
+//
+// Not applied to every extras release: a remediation retry uninstalls (or
+// rolls back) between attempts, which is fine for a release of a few
+// ConfigMaps but not something to change silently for the others.
+func retryUntilInstalled(spec map[string]any, interval string) {
+	for _, action := range []string{"install", "upgrade"} {
+		_ = unstructured.SetNestedField(spec, "RetryOnFailure", action, "strategy", "name")
+		_ = unstructured.SetNestedField(spec, interval, action, "strategy", "retryInterval")
+		_ = unstructured.SetNestedField(spec, int64(-1), action, "remediation", "retries")
 	}
 }
 

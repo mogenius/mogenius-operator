@@ -65,3 +65,32 @@ func TestExtrasReleaseIsNamedAfterTheChart(t *testing.T) {
 	releaseName, _, _ := unstructured.NestedString(release.Object, "spec", "releaseName")
 	assert.Equal(t, "flux-operator-resources", releaseName)
 }
+
+// Extras that wait for something outside the release (vibeCoding's values for
+// namespaces it does not own) retry quickly and without limit, also on a
+// helm-controller older than RetryOnFailure, which prunes the strategy and
+// would otherwise stall after the first failure.
+func TestExtrasRetryUntilInstalled(t *testing.T) {
+	artifact := moacArtifact()
+	artifact.FluxCD = &FluxCDSettings{ExtrasRetryInterval: "30s"}
+
+	release := buildFluxMoacHelmRelease("vibe-coding-values", artifact, "flux-system", false)
+
+	for _, action := range []string{"install", "upgrade"} {
+		strategy, _, _ := unstructured.NestedMap(release.Object, "spec", action, "strategy")
+		assert.Equal(t, map[string]any{"name": "RetryOnFailure", "retryInterval": "30s"}, strategy, action)
+		retries, _, _ := unstructured.NestedInt64(release.Object, "spec", action, "remediation", "retries")
+		assert.Equal(t, int64(-1), retries, action)
+	}
+}
+
+// Every other extras release keeps the default retry interval and no
+// remediation.
+func TestExtrasKeepTheDefaultRetries(t *testing.T) {
+	release := buildFluxMoacHelmRelease("traefik", moacArtifact(), "flux-system", true)
+
+	_, found, _ := unstructured.NestedFieldNoCopy(release.Object, "spec", "install", "strategy", "retryInterval")
+	assert.False(t, found)
+	_, found, _ = unstructured.NestedFieldNoCopy(release.Object, "spec", "install", "remediation")
+	assert.False(t, found)
+}

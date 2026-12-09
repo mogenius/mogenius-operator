@@ -41,6 +41,9 @@ const (
 	componentExternalSecretsOperator = "external-secrets-operator"
 	componentAgentSandboxes          = "agent-sandboxes"
 	componentVibeCoding              = "vibe-coding"
+	// componentVibeCodingValues is not a component of its own but the
+	// release spec.vibeCoding.patches ship in, see reconcileVibeCodingValues.
+	componentVibeCodingValues = "vibe-coding-values"
 	// Not a Helm chart like the others: the condition reports whether the
 	// objects that make the engine sync spec.gitOps.repositories are in place.
 	componentPlatformRepositories = "platform-repositories"
