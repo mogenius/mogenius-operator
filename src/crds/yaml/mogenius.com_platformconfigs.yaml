@@ -630,8 +630,8 @@ spec:
                               - PULL_REQUEST
                               type: string
                             provider:
-                              description: Provider is "GIT_HUB", "GIT_LAB", "GITEA" or "BITBUCKET".
-                                Derived from url when empty.
+                              description: Provider is "GIT_HUB", "GIT_LAB", "GITEA"
+                                or "BITBUCKET". Derived from url when empty.
                               type: string
                             secretRef:
                               description: |-
@@ -958,17 +958,21 @@ spec:
             x-kubernetes-validations:
             - message: vibeCoding.enabled excludes every other platform component
                 except agentSandboxes; disable them first
-              rule: '!has(self.vibeCoding) || !self.vibeCoding.enabled || (!(has(self.certManager)
-                && self.certManager.enabled) && !(has(self.traefik) && self.traefik.enabled)
-                && !(has(self.externalDns) && self.externalDns.enabled) && !(has(self.kubePrometheusStack)
-                && self.kubePrometheusStack.enabled) && !(has(self.loki) && self.loki.enabled)
-                && !(has(self.alloy) && self.alloy.enabled) && !(has(self.renovateOperator)
+              rule: '!has(self.vibeCoding) || !has(self.vibeCoding.enabled) || !self.vibeCoding.enabled
+                || (!(has(self.certManager) && has(self.certManager.enabled) && self.certManager.enabled)
+                && !(has(self.traefik) && has(self.traefik.enabled) && self.traefik.enabled)
+                && !(has(self.externalDns) && has(self.externalDns.enabled) && self.externalDns.enabled)
+                && !(has(self.kubePrometheusStack) && has(self.kubePrometheusStack.enabled)
+                && self.kubePrometheusStack.enabled) && !(has(self.loki) && has(self.loki.enabled)
+                && self.loki.enabled) && !(has(self.alloy) && has(self.alloy.enabled)
+                && self.alloy.enabled) && !(has(self.renovateOperator) && has(self.renovateOperator.enabled)
                 && self.renovateOperator.enabled) && !(has(self.externalSecretsOperator)
-                && self.externalSecretsOperator.enabled))'
+                && has(self.externalSecretsOperator.enabled) && self.externalSecretsOperator.enabled))'
             - message: vibeCoding requires gitOps.fluxcd.enabled; it only works with
                 Flux
-              rule: '!has(self.vibeCoding) || !self.vibeCoding.enabled || (has(self.gitOps)
-                && has(self.gitOps.fluxcd) && self.gitOps.fluxcd.enabled)'
+              rule: '!has(self.vibeCoding) || !has(self.vibeCoding.enabled) || !self.vibeCoding.enabled
+                || (has(self.gitOps) && has(self.gitOps.fluxcd) && has(self.gitOps.fluxcd.enabled)
+                && self.gitOps.fluxcd.enabled)'
           status:
             properties:
               conditions:
