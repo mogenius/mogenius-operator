@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.38.0](https://github.com/mogenius/mogenius-operator/compare/v2.37.0...v2.38.0) (2026-12-09)
+
+
+### Features
+
+* audit read access to secrets, pod logs and files ([69ece59](https://github.com/mogenius/mogenius-operator/commit/69ece599daf216567e947712b593c8ff25dd31be))
+* filter the audit log by changes or reads ([68cf689](https://github.com/mogenius/mogenius-operator/commit/68cf689beb0b6e65958f8b0b45938143f4902ebf))
+* **platformconfig:** azure provider for Flux repositories and own release for vibeCoding values ([79a32fc](https://github.com/mogenius/mogenius-operator/commit/79a32fccdde56cc1d95073c1396131544ad9189a))
+* **platformconfig:** azure provider for Flux repositories and own release for vibeCoding values ([231b91c](https://github.com/mogenius/mogenius-operator/commit/231b91cfdd6f40a5fe1331337380b0c91271e068))
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.19.0 ([f5d3408](https://github.com/mogenius/mogenius-operator/commit/f5d3408057149f60edde3099ee594c0bff7e159a))
+* **deps:** update module github.com/modelcontextprotocol/go-sdk to v1.9.1 ([#1525](https://github.com/mogenius/mogenius-operator/issues/1525)) ([dee9ade](https://github.com/mogenius/mogenius-operator/commit/dee9ade95d8f508cccb2f611753d205b8887adef))
+* **deps:** update module golang.org/x/net to v0.64.0 ([e7e5f69](https://github.com/mogenius/mogenius-operator/commit/e7e5f692ee3976a087f88795f3cfad0968276301))
+* **platformconfig:** read an absent enabled as false in the vibeCoding rules ([a0799a5](https://github.com/mogenius/mogenius-operator/commit/a0799a5ffedfa374b5f3caf4c7d4b59c69de32b3))
+
 ## [2.37.0](https://github.com/mogenius/mogenius-operator/compare/v2.36.0...v2.37.0) (2026-12-07)
 
 
