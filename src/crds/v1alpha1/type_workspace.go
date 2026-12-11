@@ -24,6 +24,7 @@ type WorkspaceList struct {
 // +kubebuilder:subresource:status
 // +kubebuilder:printcolumn:name="Display Name",type=string,JSONPath=`.spec.name`
 // +kubebuilder:printcolumn:name="Dashboard",type=string,JSONPath=`.spec.dashboardRef`
+// +kubebuilder:printcolumn:name="Vibe Coding",type=boolean,JSONPath=`.spec.vibeCoding`
 // +kubebuilder:printcolumn:name="Resources Valid",type=string,JSONPath=`.status.conditions[?(@.type=="ResourcesValid")].status`
 // +kubebuilder:printcolumn:name="Dashboard Valid",type=string,JSONPath=`.status.conditions[?(@.type=="DashboardRefValid")].status`
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=`.metadata.creationTimestamp`
@@ -47,13 +48,19 @@ type WorkspaceSpec struct {
 	// dashboard shows. When empty, the dashboard falls back to the built-in
 	// default (Deployments, StatefulSets, DaemonSets).
 	DashboardRef string `json:"dashboardRef,omitempty"`
+
+	// VibeCoding marks the workspace as a vibe-coding team. The operator only
+	// stores it; the platform evaluates it (members who are not organization
+	// admins or editors count as viewers in such a workspace).
+	VibeCoding bool `json:"vibeCoding,omitempty"`
 }
 
-func NewWorkspaceSpec(displayName string, resources []WorkspaceResourceIdentifier, dashboardRef string) WorkspaceSpec {
+func NewWorkspaceSpec(displayName string, resources []WorkspaceResourceIdentifier, dashboardRef string, vibeCoding bool) WorkspaceSpec {
 	return WorkspaceSpec{
 		Name:         displayName,
 		Resources:    resources,
 		DashboardRef: dashboardRef,
+		VibeCoding:   vibeCoding,
 	}
 }
 
