@@ -1940,6 +1940,7 @@ func (self *socketApi) registerPatterns() {
 					CreationTimestamp: v.CreationTimestamp,
 					Resources:         v.Spec.Resources,
 					DashboardRef:      v.Spec.DashboardRef,
+					VibeCoding:        v.Spec.VibeCoding,
 				})
 			}
 			return result, err
@@ -1952,13 +1953,14 @@ func (self *socketApi) registerPatterns() {
 			DisplayName  string                                 `json:"displayName"`
 			Resources    []v1alpha1.WorkspaceResourceIdentifier `json:"resources" validate:"required"`
 			DashboardRef string                                 `json:"dashboardRef"`
+			VibeCoding   bool                                   `json:"vibeCoding"`
 		}
 
 		RegisterPatternHandler(
 			PatternHandle{self, "create/workspace"},
 			PatternConfig{},
 			func(datagram structs.Datagram, request Request) (string, error) {
-				spec := v1alpha1.NewWorkspaceSpec(request.DisplayName, request.Resources, request.DashboardRef)
+				spec := v1alpha1.NewWorkspaceSpec(request.DisplayName, request.Resources, request.DashboardRef, request.VibeCoding)
 				res, err := self.apiService.CreateWorkspace(request.Name, spec)
 				var created *unstructured.Unstructured
 				if err == nil {
@@ -1991,7 +1993,7 @@ func (self *socketApi) registerPatterns() {
 				if err != nil || workspace == nil {
 					return nil, err
 				}
-				result := NewGetWorkspaceResult(workspace.Name, workspace.CreationTimestamp, workspace.Spec.Resources, workspace.Spec.DashboardRef)
+				result := NewGetWorkspaceResult(workspace.Name, workspace.CreationTimestamp, workspace.Spec.Resources, workspace.Spec.DashboardRef, workspace.Spec.VibeCoding)
 				return &result, nil
 			},
 		)
@@ -2036,14 +2038,15 @@ func (self *socketApi) registerPatterns() {
 	}
 
 	{
-		// DisplayName and DashboardRef are pointers to tell "field absent" apart
-		// from "explicitly cleared": callers send partial updates, and an absent
-		// field must keep its current value instead of wiping it.
+		// DisplayName, DashboardRef and VibeCoding are pointers to tell "field
+		// absent" apart from "explicitly cleared": callers send partial updates,
+		// and an absent field must keep its current value instead of wiping it.
 		type Request struct {
 			Name         string                                 `json:"name" validate:"required"`
 			DisplayName  *string                                `json:"displayName"`
 			Resources    []v1alpha1.WorkspaceResourceIdentifier `json:"resources" validate:"required"`
 			DashboardRef *string                                `json:"dashboardRef"`
+			VibeCoding   *bool                                  `json:"vibeCoding"`
 		}
 
 		RegisterPatternHandler(
@@ -2053,9 +2056,11 @@ func (self *socketApi) registerPatterns() {
 				oldWorkspace, _ := store.GetWorkspace(self.config.Get("MO_OWN_NAMESPACE"), request.Name)
 				displayName := ""
 				dashboardRef := ""
+				vibeCoding := false
 				if oldWorkspace != nil {
 					displayName = oldWorkspace.Spec.Name
 					dashboardRef = oldWorkspace.Spec.DashboardRef
+					vibeCoding = oldWorkspace.Spec.VibeCoding
 				}
 				if request.DisplayName != nil {
 					displayName = *request.DisplayName
@@ -2063,7 +2068,10 @@ func (self *socketApi) registerPatterns() {
 				if request.DashboardRef != nil {
 					dashboardRef = *request.DashboardRef
 				}
-				spec := v1alpha1.NewWorkspaceSpec(displayName, request.Resources, dashboardRef)
+				if request.VibeCoding != nil {
+					vibeCoding = *request.VibeCoding
+				}
+				spec := v1alpha1.NewWorkspaceSpec(displayName, request.Resources, dashboardRef, vibeCoding)
 				res, err := self.apiService.UpdateWorkspace(request.Name, spec)
 				var oldObj, newObj *unstructured.Unstructured
 				if oldWorkspace != nil {

@@ -136,14 +136,16 @@ type GetWorkspaceResult struct {
 	CreationTimestamp v1.Time                                `json:"creationTimestamp"`
 	Resources         []v1alpha1.WorkspaceResourceIdentifier `json:"resources" validate:"required"`
 	DashboardRef      string                                 `json:"dashboardRef,omitempty"`
+	VibeCoding        bool                                   `json:"vibeCoding"`
 }
 
-func NewGetWorkspaceResult(name string, creationTimestamp v1.Time, resources []v1alpha1.WorkspaceResourceIdentifier, dashboardRef string) GetWorkspaceResult {
+func NewGetWorkspaceResult(name string, creationTimestamp v1.Time, resources []v1alpha1.WorkspaceResourceIdentifier, dashboardRef string, vibeCoding bool) GetWorkspaceResult {
 	return GetWorkspaceResult{
 		Name:              name,
 		CreationTimestamp: creationTimestamp,
 		Resources:         resources,
 		DashboardRef:      dashboardRef,
+		VibeCoding:        vibeCoding,
 	}
 }
 
@@ -161,6 +163,7 @@ func (self *api) GetAllWorkspaces() ([]GetWorkspaceResult, error) {
 			resource.CreationTimestamp,
 			resource.Spec.Resources,
 			resource.Spec.DashboardRef,
+			resource.Spec.VibeCoding,
 		))
 	}
 
@@ -179,6 +182,7 @@ func (self *api) GetWorkspace(name string) (*GetWorkspaceResult, error) {
 		resource.CreationTimestamp,
 		resource.Spec.Resources,
 		resource.Spec.DashboardRef,
+		resource.Spec.VibeCoding,
 	)
 
 	return &result, nil

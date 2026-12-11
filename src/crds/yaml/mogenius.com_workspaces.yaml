@@ -21,6 +21,9 @@ spec:
     - jsonPath: .spec.dashboardRef
       name: Dashboard
       type: string
+    - jsonPath: .spec.vibeCoding
+      name: Vibe Coding
+      type: boolean
     - jsonPath: .status.conditions[?(@.type=="ResourcesValid")].status
       name: Resources Valid
       type: string
@@ -86,6 +89,12 @@ spec:
                       type: string
                   type: object
                 type: array
+              vibeCoding:
+                description: |-
+                  VibeCoding marks the workspace as a vibe-coding team. The operator only
+                  stores it; the platform evaluates it (members who are not organization
+                  admins or editors count as viewers in such a workspace).
+                type: boolean
             type: object
           status:
             properties:

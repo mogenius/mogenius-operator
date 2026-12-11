@@ -666,14 +666,15 @@ func (self *MogeniusV1alpha1) ReplaceWorkspace(namespace string, name string, sp
 
 func (self *MogeniusV1alpha1) UpdateWorkspace(namespace string, name string, spec mov1alpha1.WorkspaceSpec) (*mov1alpha1.Workspace, error) {
 	// Build the merge patch by hand instead of marshalling the Workspace
-	// struct: DashboardRef carries omitempty, so an empty value would be
-	// dropped from the patch and clearing the dashboard reference via
-	// update would silently keep the old value.
+	// struct: DashboardRef and VibeCoding carry omitempty, so an empty value
+	// would be dropped from the patch and clearing them via update would
+	// silently keep the old value.
 	patchBytes, err := json.Marshal(map[string]any{
 		"spec": map[string]any{
 			"name":         spec.Name,
 			"resources":    spec.Resources,
 			"dashboardRef": spec.DashboardRef,
+			"vibeCoding":   spec.VibeCoding,
 		},
 	})
 	if err != nil {
