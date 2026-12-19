@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.39.0](https://github.com/mogenius/mogenius-operator/compare/v2.38.0...v2.39.0) (2026-12-19)
+
+
+### Features
+
+* workspaces carry a vibeCoding marker (MOG-4943) ([a78ffbd](https://github.com/mogenius/mogenius-operator/commit/a78ffbddd29bf15e7d1ffc5a1c35c6f8935f49df))
+
+
+### Bug Fixes
+
+* **deps:** update kubernetes monorepo to v0.37.4 ([f34b272](https://github.com/mogenius/mogenius-operator/commit/f34b272b12c71f8ef7f5d39f895ce91a98901c53))
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.20.0 ([#1535](https://github.com/mogenius/mogenius-operator/issues/1535)) ([eded051](https://github.com/mogenius/mogenius-operator/commit/eded051182d1445050750f4424b2153bb6f7b63a))
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.21.0 ([#1543](https://github.com/mogenius/mogenius-operator/issues/1543)) ([3d1c729](https://github.com/mogenius/mogenius-operator/commit/3d1c72903b72eeba04eead46c43377e73f478c60))
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.22.0 ([#1552](https://github.com/mogenius/mogenius-operator/issues/1552)) ([acce99e](https://github.com/mogenius/mogenius-operator/commit/acce99ea7444d634b95412b36a1a193f4d562f29))
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.23.0 ([#1554](https://github.com/mogenius/mogenius-operator/issues/1554)) ([6f4dc5b](https://github.com/mogenius/mogenius-operator/commit/6f4dc5b597c2f30f6a3270222cf753ecf68456c0))
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.24.0 ([#1556](https://github.com/mogenius/mogenius-operator/issues/1556)) ([6e40c22](https://github.com/mogenius/mogenius-operator/commit/6e40c22ba5b5d957bf96d133d61aeaa9875328ff))
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.25.0 ([#1561](https://github.com/mogenius/mogenius-operator/issues/1561)) ([a3ca5c0](https://github.com/mogenius/mogenius-operator/commit/a3ca5c01068efd4ec83e3cbd1b4cbc1217d116c1))
+* **deps:** update module github.com/go-acme/lego/v5 to v5.10.0 ([#1542](https://github.com/mogenius/mogenius-operator/issues/1542)) ([e97117e](https://github.com/mogenius/mogenius-operator/commit/e97117e3c32831d4780d6120de3111d27b1e286b))
+* **deps:** update module github.com/go-acme/lego/v5 to v5.10.2 ([#1547](https://github.com/mogenius/mogenius-operator/issues/1547)) ([0703510](https://github.com/mogenius/mogenius-operator/commit/0703510da00f9d9bc8f2de39f4ee4c884f4600bb))
+* **deps:** update module github.com/go-acme/lego/v5 to v5.10.3 ([#1551](https://github.com/mogenius/mogenius-operator/issues/1551)) ([44e88cd](https://github.com/mogenius/mogenius-operator/commit/44e88cd769137a40827babd7605e862989a65b47))
+* **deps:** update module github.com/ollama/ollama to v0.40.22 ([#1545](https://github.com/mogenius/mogenius-operator/issues/1545)) ([1ae3215](https://github.com/mogenius/mogenius-operator/commit/1ae3215af8699352a2f720c804614c3487174837))
+* **deps:** update module github.com/ollama/ollama to v0.40.23 ([#1557](https://github.com/mogenius/mogenius-operator/issues/1557)) ([22191fd](https://github.com/mogenius/mogenius-operator/commit/22191fd45afc04cd6837b1beaefc4a090cb0c9dd))
+* **deps:** update module github.com/ollama/ollama to v0.40.24 ([#1560](https://github.com/mogenius/mogenius-operator/issues/1560)) ([729907a](https://github.com/mogenius/mogenius-operator/commit/729907ab55096106dcb8bd31aaaf1a53d4f93fe1))
+* **deps:** update module github.com/valkey-io/valkey-go to v1.0.81 ([#1559](https://github.com/mogenius/mogenius-operator/issues/1559)) ([4a3cae3](https://github.com/mogenius/mogenius-operator/commit/4a3cae39f78608cdfd13f0263454a680190a50c3))
+* **deps:** update module golang.org/x/crypto to v0.61.0 ([#1536](https://github.com/mogenius/mogenius-operator/issues/1536)) ([98e7f9a](https://github.com/mogenius/mogenius-operator/commit/98e7f9a1600fd2489973542293564490313c3187))
+* **deps:** update module golang.org/x/crypto to v0.62.0 ([#1553](https://github.com/mogenius/mogenius-operator/issues/1553)) ([c8c1bc7](https://github.com/mogenius/mogenius-operator/commit/c8c1bc7d1c0edaf9ba53c650e7211f3c7c166ef7))
+* **deps:** update module golang.org/x/net to v0.65.0 ([36b57bc](https://github.com/mogenius/mogenius-operator/commit/36b57bc56a8f6c6ef92519d421ccb1a9362c3b96))
+
 ## [2.38.0](https://github.com/mogenius/mogenius-operator/compare/v2.37.0...v2.38.0) (2026-12-09)
 
 
